@@ -38,11 +38,11 @@ public final class BiomeRemoverConfigScreen extends Screen {
                 value = BiomeRemoverConfig.intervalSeconds;
             }
             BiomeRemoverConfig.setIntervalSeconds(value);
-            this.minecraft.setScreen(this.parent);
+            this.minecraft.setScreenAndShow(this.parent);
         }).bounds(centerX - 100, this.height / 2 + 18, 200, 20).build());
 
         this.addRenderableWidget(Button.builder(Component.literal("Annulla"), button ->
-            this.minecraft.setScreen(this.parent)
+            this.minecraft.setScreenAndShow(this.parent)
         ).bounds(centerX - 100, this.height / 2 + 44, 200, 20).build());
     }
 }
