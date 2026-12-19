@@ -32,7 +32,7 @@ public final class BiomeRemoverClient implements ClientModInitializer {
         );
     }
 
-    private static void renderHud(GuiGraphicsExtractor graphics, net.minecraft.client.DeltaTracker delta) {
+    private static void renderHud(GuiGraphicsExtractor graphics) {
         Minecraft client = Minecraft.getInstance();
         if (client.player == null || client.gui.hud.isHidden()) {
             return;
