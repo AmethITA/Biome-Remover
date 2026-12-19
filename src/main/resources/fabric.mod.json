@@ -12,6 +12,7 @@
   "environment": "*",
   "entrypoints": {
     "main": ["it.amethita.biomeremover.BiomeRemover"],
+    "client": ["it.amethita.biomeremover.BiomeRemoverClient"],
     "modmenu": ["it.amethita.biomeremover.ModMenuIntegration"]
   },
   "depends": {
