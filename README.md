@@ -1,19 +1,16 @@
 # Biome Remover
 
-Fabric project targeting **Minecraft Java 26.4.1**.
+Fabric mod for Minecraft Java 26.4.1.
 
-## Build output
+## Behavior
+- Every configured interval (30 seconds to 60 minutes; default 2 minutes), a random registered biome is selected.
+- Blocks in that biome are cleared to air in chunks currently loaded by the server, across the Overworld, Nether, and End.
+- Newly generated chunks containing the selected biome are cleared as they are generated.
+- Existing chunks loaded from disk are left unchanged if they were not loaded when the biome was selected.
+- End obsidian, iron bars, and bedrock are preserved for the End spike towers.
 
-Every push to `main` runs GitHub Actions. When the build succeeds, open the repository's **Actions** tab, select the latest successful **Build mod JAR** run, and download the `biome-remover-jar` artifact.
+## Configuration
+Install Mod Menu and open Biome Remover's configuration screen. Set the interval in seconds (30–3600).
 
-## Target versions
-
-- Minecraft: 26.4.1
-- Java: 25
-- Fabric Loader: 0.20.1
-- Fabric API: 0.170.0+26.4.1
-- Mod Menu: 22.0.0-rc.2 (26.4.1 compatible)
-
-## Feature implementation status
-
-The repository currently contains the Fabric project scaffold. The actual biome-removal engine and Mod Menu configuration screen are not implemented yet, so a JAR produced from this scaffold is **not the requested playable mod**. Do not install it expecting biome deletion.
+## Build
+Use Java 25 and run `gradle clean build remapJar`. The installable JAR is placed in `build/libs/`.
