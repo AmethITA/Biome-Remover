@@ -3,7 +3,7 @@
   "id": "biome_remover",
   "version": "${version}",
   "name": "Biome Remover",
-  "description": "Removes selected biomes from loaded chunks and prevents them from appearing in newly generated chunks.",
+  "description": "Every configured interval, chooses a random biome and clears its blocks in loaded chunks across all dimensions. Newly generated chunks containing that biome are also cleared; old unloaded chunks remain untouched.",
   "authors": ["AmethITA"],
   "contact": {
     "sources": "https://github.com/AmethITA/Biome-Remover"
@@ -11,14 +11,16 @@
   "license": "MIT",
   "environment": "*",
   "entrypoints": {
-    "main": [
-      "it.amethita.biomeremover.BiomeRemover"
-    ]
+    "main": ["it.amethita.biomeremover.BiomeRemover"],
+    "modmenu": ["it.amethita.biomeremover.ModMenuIntegration"]
   },
   "depends": {
     "fabricloader": ">=0.20.1",
     "minecraft": "26.4.1",
     "java": ">=25",
-    "fabric-api": ">=0.169.5"
+    "fabric-api": ">=0.170.0"
+  },
+  "suggests": {
+    "modmenu": "*"
   }
 }
