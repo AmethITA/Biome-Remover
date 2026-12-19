@@ -103,7 +103,7 @@ public final class BiomeRemover implements ModInitializer {
         }
 
         activeBiome = chosen;
-        LOGGER.info("Selected biome for removal: {}", chosen.location());
+        LOGGER.info("Selected biome for removal: {}", chosen.toString());
 
         // The map contains only chunks currently loaded by the server, in every dimension.
         for (Map.Entry<ServerLevel, Set<LevelChunk>> entry : LOADED_CHUNKS.entrySet()) {
