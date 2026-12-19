@@ -28,7 +28,6 @@ public final class BiomeRemoverConfigScreen extends Screen {
         );
         this.intervalField.setValue(Integer.toString(BiomeRemoverConfig.intervalSeconds));
         this.intervalField.setMaxLength(4);
-        this.intervalField.setFilter(value -> value.isEmpty() || value.chars().allMatch(Character::isDigit));
         this.addRenderableWidget(this.intervalField);
 
         this.addRenderableWidget(Button.builder(Component.literal("Salva"), button -> {
