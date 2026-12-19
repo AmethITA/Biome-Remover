@@ -3,6 +3,7 @@ package it.amethita.biomeremover;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.IdentityHashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
@@ -118,9 +119,18 @@ public final class BiomeRemover implements ModInitializer {
         int minY = level.getMinY();
         int maxY = level.getMaxY();
 
+        // Avoid scanning chunks whose biome palette does not contain the target.
+        Set<Holder<Biome>> palette = new HashSet<>();
+        chunk.collectBiomesInPalette(palette);
+        if (palette.stream().noneMatch(holder ->
+            holder.unwrapKey().filter(target::equals).isPresent()
+        )) {
+            return;
+        }
+
         // Minecraft stores biome data at 4x4x4-block resolution. Testing once per
         // biome cell avoids repeating the registry lookup for every block.
-        for (int y = minY; y < maxY; y += 4) {
+        for (int y = minY; y <= maxY; y += 4) {
             for (int z = 0; z < 16; z += 4) {
                 for (int x = 0; x < 16; x += 4) {
                     BlockPos sample = new BlockPos(minX + x + 2, y + 2, minZ + z + 2);
@@ -129,7 +139,7 @@ public final class BiomeRemover implements ModInitializer {
                         continue;
                     }
 
-                    for (int dy = 0; dy < 4 && y + dy < maxY; dy++) {
+                    for (int dy = 0; dy < 4 && y + dy <= maxY; dy++) {
                         for (int dz = 0; dz < 4; dz++) {
                             for (int dx = 0; dx < 4; dx++) {
                                 BlockPos pos = new BlockPos(minX + x + dx, y + dy, minZ + z + dz);
