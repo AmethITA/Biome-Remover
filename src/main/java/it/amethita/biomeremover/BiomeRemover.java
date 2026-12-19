@@ -84,6 +84,7 @@ public final class BiomeRemover implements ModInitializer {
             nextRunAt = 0L;
             lastSyncAt = 0L;
             noticeUntil = 0L;
+            pendingRemovalAt = 0L;
             activeBiomeName = "";
         });
 
