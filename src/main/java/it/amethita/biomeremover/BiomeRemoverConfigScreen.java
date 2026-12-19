@@ -21,7 +21,7 @@ public final class BiomeRemoverConfigScreen extends Screen {
         this.intervalField = new EditBox(
             this.font,
             centerX - 100,
-            this.height / 2 - 12,
+            this.height / 2 - 42,
             200,
             20,
             Component.literal("Intervallo in secondi")
@@ -29,6 +29,15 @@ public final class BiomeRemoverConfigScreen extends Screen {
         this.intervalField.setValue(Integer.toString(BiomeRemoverConfig.intervalSeconds));
         this.intervalField.setMaxLength(4);
         this.addRenderableWidget(this.intervalField);
+
+        Button positionButton = Button.builder(
+            Component.literal("Posizione timer: " + BiomeRemoverConfig.hudPositionLabel()),
+            button -> {
+                BiomeRemoverConfig.setHudPosition(BiomeRemoverConfig.nextHudPosition());
+                button.setMessage(Component.literal("Posizione timer: " + BiomeRemoverConfig.hudPositionLabel()));
+            }
+        ).bounds(centerX - 125, this.height / 2 - 12, 250, 20).build();
+        this.addRenderableWidget(positionButton);
 
         this.addRenderableWidget(Button.builder(Component.literal("Salva"), button -> {
             int value;
