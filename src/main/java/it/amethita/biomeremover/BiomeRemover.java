@@ -40,6 +40,7 @@ public final class BiomeRemover implements ModInitializer {
     private static long nextRunAt;
     private static long lastSyncAt;
     private static long noticeUntil;
+    private static long pendingRemovalAt;
     private static String activeBiomeName = "";
 
     @Override
@@ -54,7 +55,7 @@ public final class BiomeRemover implements ModInitializer {
 
             // Only newly generated chunks are changed on load. Existing chunks loaded
             // from disk are deliberately left untouched.
-            if (generated && activeBiome != null) {
+            if (generated && activeBiome != null && pendingRemovalAt == 0L) {
                 clearBiomeFromChunk(level, chunk, activeBiome);
             }
         });
@@ -73,6 +74,7 @@ public final class BiomeRemover implements ModInitializer {
             nextRunAt = System.currentTimeMillis() + BiomeRemoverConfig.intervalSeconds * 1000L;
             lastSyncAt = 0L;
             noticeUntil = 0L;
+            pendingRemovalAt = 0L;
             activeBiomeName = "";
         });
 
@@ -90,12 +92,28 @@ public final class BiomeRemover implements ModInitializer {
             if (nextRunAt == 0L) {
                 nextRunAt = now + BiomeRemoverConfig.intervalSeconds * 1000L;
             }
-            if (now >= nextRunAt) {
-                chooseAndRemoveBiome(server);
+
+            // Announce the selected biome five seconds before clearing it.
+            if (pendingRemovalAt == 0L && now >= nextRunAt - 5000L) {
+                if (announceNextBiome(server)) {
+                    pendingRemovalAt = nextRunAt;
+                    noticeUntil = pendingRemovalAt;
+                    syncAllPlayers(server);
+                    lastSyncAt = now;
+                } else {
+                    nextRunAt = now + BiomeRemoverConfig.intervalSeconds * 1000L;
+                }
+            }
+
+            if (pendingRemovalAt > 0L && now >= pendingRemovalAt) {
+                removeSelectedBiome();
+                pendingRemovalAt = 0L;
+                noticeUntil = 0L;
                 nextRunAt = now + BiomeRemoverConfig.intervalSeconds * 1000L;
                 syncAllPlayers(server);
                 lastSyncAt = now;
             }
+
             if (now - lastSyncAt >= 1000L) {
                 syncAllPlayers(server);
                 lastSyncAt = now;
@@ -105,7 +123,7 @@ public final class BiomeRemover implements ModInitializer {
         LOGGER.info("Biome Remover initialized. Interval: {} seconds.", BiomeRemoverConfig.intervalSeconds);
     }
 
-    private static void chooseAndRemoveBiome(MinecraftServer server) {
+    private static boolean announceNextBiome(MinecraftServer server) {
         List<ResourceKey<Biome>> biomes = server.registryAccess()
             .lookupOrThrow(Registries.BIOME)
             .listElementIds()
@@ -113,7 +131,7 @@ public final class BiomeRemover implements ModInitializer {
 
         if (biomes.isEmpty()) {
             LOGGER.warn("No registered biomes were found; skipping this cycle.");
-            return;
+            return false;
         }
 
         ResourceKey<Biome> chosen = biomes.get(RANDOM.nextInt(biomes.size()));
@@ -123,13 +141,20 @@ public final class BiomeRemover implements ModInitializer {
 
         activeBiome = chosen;
         activeBiomeName = readableBiomeName(chosen.toString());
-        noticeUntil = System.currentTimeMillis() + 5000L;
-        LOGGER.info("Selected biome for removal: {}", chosen.toString());
+        LOGGER.info("Biome selected; removal scheduled in five seconds: {}", chosen);
+        return true;
+    }
 
+    private static void removeSelectedBiome() {
+        if (activeBiome == null) {
+            return;
+        }
+
+        LOGGER.info("Removing biome: {}", activeBiome);
         // The map contains only chunks currently loaded by the server, in every dimension.
         for (Map.Entry<ServerLevel, Set<LevelChunk>> entry : LOADED_CHUNKS.entrySet()) {
             for (LevelChunk chunk : new ArrayList<>(entry.getValue())) {
-                clearBiomeFromChunk(entry.getKey(), chunk, chosen);
+                clearBiomeFromChunk(entry.getKey(), chunk, activeBiome);
             }
         }
     }
