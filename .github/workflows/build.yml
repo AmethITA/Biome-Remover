@@ -22,8 +22,10 @@ jobs:
           distribution: temurin
           java-version: '25'
 
-      - name: Set up Gradle
+      - name: Set up Gradle 9.9
         uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.9'
 
       - name: Build
         run: gradle --no-daemon clean build
