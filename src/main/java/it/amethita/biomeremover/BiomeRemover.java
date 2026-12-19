@@ -10,6 +10,6 @@ public final class BiomeRemover implements ModInitializer {
 
     @Override
     public void onInitialize() {
-        LOGGER.info("Biome Remover initialized.");
+        LOGGER.info("Biome Remover loaded. Biome-removal functionality is not implemented yet.");
     }
 }
