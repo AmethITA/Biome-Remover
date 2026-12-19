@@ -13,6 +13,9 @@ import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import it.amethita.biomeremover.network.BiomeTimerPayload;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
@@ -35,10 +38,14 @@ public final class BiomeRemover implements ModInitializer {
     private static final Map<ServerLevel, Set<LevelChunk>> LOADED_CHUNKS = new IdentityHashMap<>();
     private static ResourceKey<Biome> activeBiome;
     private static long nextRunAt;
+    private static long lastSyncAt;
+    private static long noticeUntil;
+    private static String activeBiomeName = "";
 
     @Override
     public void onInitialize() {
         BiomeRemoverConfig.load();
+        PayloadTypeRegistry.clientboundPlay().register(BiomeTimerPayload.TYPE, BiomeTimerPayload.CODEC);
 
         ServerChunkEvents.CHUNK_LOAD.register((level, chunk, generated) -> {
             LOADED_CHUNKS.computeIfAbsent(level, ignored ->
@@ -64,12 +71,18 @@ public final class BiomeRemover implements ModInitializer {
 
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
             nextRunAt = System.currentTimeMillis() + BiomeRemoverConfig.intervalSeconds * 1000L;
+            lastSyncAt = 0L;
+            noticeUntil = 0L;
+            activeBiomeName = "";
         });
 
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             LOADED_CHUNKS.clear();
             activeBiome = null;
             nextRunAt = 0L;
+            lastSyncAt = 0L;
+            noticeUntil = 0L;
+            activeBiomeName = "";
         });
 
         ServerTickEvents.END_SERVER_TICK.register(server -> {
@@ -80,6 +93,12 @@ public final class BiomeRemover implements ModInitializer {
             if (now >= nextRunAt) {
                 chooseAndRemoveBiome(server);
                 nextRunAt = now + BiomeRemoverConfig.intervalSeconds * 1000L;
+                syncAllPlayers(server);
+                lastSyncAt = now;
+            }
+            if (now - lastSyncAt >= 1000L) {
+                syncAllPlayers(server);
+                lastSyncAt = now;
             }
         });
 
@@ -103,12 +122,53 @@ public final class BiomeRemover implements ModInitializer {
         }
 
         activeBiome = chosen;
+        activeBiomeName = readableBiomeName(chosen.toString());
+        noticeUntil = System.currentTimeMillis() + 5000L;
         LOGGER.info("Selected biome for removal: {}", chosen.toString());
 
         // The map contains only chunks currently loaded by the server, in every dimension.
         for (Map.Entry<ServerLevel, Set<LevelChunk>> entry : LOADED_CHUNKS.entrySet()) {
             for (LevelChunk chunk : new ArrayList<>(entry.getValue())) {
                 clearBiomeFromChunk(entry.getKey(), chunk, chosen);
+            }
+        }
+    }
+
+    private static String readableBiomeName(String rawKey) {
+        String value = rawKey;
+        int separator = value.lastIndexOf(" / ");
+        if (separator >= 0) {
+            value = value.substring(separator + 3);
+        }
+        if (value.endsWith("]")) {
+            value = value.substring(0, value.length() - 1);
+        }
+        int colon = value.indexOf(':');
+        if (colon >= 0) {
+            String namespace = value.substring(0, colon);
+            value = value.substring(colon + 1);
+            if (!namespace.equals("minecraft")) {
+                value = namespace + " " + value;
+            }
+        }
+        String[] parts = value.replace('_', ' ').split(" ");
+        StringBuilder formatted = new StringBuilder();
+        for (String part : parts) {
+            if (part.isBlank()) continue;
+            if (!formatted.isEmpty()) formatted.append(' ');
+            formatted.append(Character.toUpperCase(part.charAt(0)));
+            if (part.length() > 1) formatted.append(part.substring(1));
+        }
+        return formatted.toString();
+    }
+
+    private static void syncAllPlayers(MinecraftServer server) {
+        int seconds = nextRunAt <= 0L ? 0 : (int) Math.max(0L, (nextRunAt - System.currentTimeMillis() + 999L) / 1000L);
+        int noticeSeconds = (int) Math.max(0L, (noticeUntil - System.currentTimeMillis() + 999L) / 1000L);
+        BiomeTimerPayload payload = new BiomeTimerPayload(seconds, activeBiomeName, noticeSeconds);
+        for (net.minecraft.server.level.ServerPlayer player : server.getPlayerList().getPlayers()) {
+            if (ServerPlayNetworking.canSend(player, BiomeTimerPayload.TYPE)) {
+                ServerPlayNetworking.send(player, payload);
             }
         }
     }
