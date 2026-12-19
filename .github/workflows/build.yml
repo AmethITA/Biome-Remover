@@ -28,14 +28,15 @@ jobs:
         with:
           gradle-version: '9.9.4'
 
-      - name: Build and verify remapped JAR
-        run: gradle --no-daemon clean build
-          test -n "$(find build/libs -maxdepth 1 -name '*.jar' -print -quit)"
+      - name: Build and verify installable JAR
+        run: |
+          gradle --no-daemon clean build
+          test -f build/libs/biome-remover-1.0.0.jar
 
       - name: Upload installable mod JAR
         uses: actions/upload-artifact@v4
         with:
           name: biome-remover-mc-26.4.1
-          path: build/libs/*\.jar
+          path: build/libs/biome-remover-1.0.0.jar
           if-no-files-found: error
           retention-days: 30
